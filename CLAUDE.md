@@ -74,6 +74,94 @@ Untuk memilih foto pakai Photo Picker (`ActivityResultContracts.PickVisualMedia`
 | Rafi | Barang Temuan + foto | barang_temuan | LazyVerticalGrid |
 | Dzikri | Klaim Barang (dibuka dari Detail temuan, membawa temuan_id) | klaim | LazyColumn |
 
+## Route dan nama layar
+
+Semua route ada di `navigation/Routes.kt` dan didaftarkan di `NavGraph.kt`. Layar yang belum dibuat memakai `PlaceholderScreen`.
+Nama Composable dan parameternya harus persis seperti tabel ini, supaya Nazril tinggal mengganti placeholder di `NavGraph.kt`.
+
+| Route | Parameter route | Composable | Package | Pembuat |
+| --- | --- | --- | --- | --- |
+| `login` | - | `LoginScreen` | `ui/auth` | Nazril |
+| `register` | - | `RegisterScreen` | `ui/auth` | Nazril |
+| `home` | - | `HomeScreen` | `ui/home` | Nazril |
+| `profil` (tab) | - | `ProfilScreen` | `ui/profil` | Nazril |
+| `hilang` (tab) | - | `DaftarHilangScreen(onTambah: () -> Unit, onBukaDetail: (Long) -> Unit, muatUlang: Boolean, onSelesaiMuatUlang: () -> Unit)` | `ui/hilang` | Dafa |
+| `form_hilang` | - | `FormHilangScreen(onKembali: () -> Unit, onTersimpan: () -> Unit)` | `ui/hilang` | Dafa |
+| `detail_hilang/{laporanId}` | `laporanId: Long` | `DetailHilangScreen(laporanId: Long, onKembali: () -> Unit)` | `ui/hilang` | Dafa |
+| `temuan` (tab) | - | `DaftarTemuanScreen(onTambah: () -> Unit, onBukaDetail: (Long) -> Unit, muatUlang: Boolean, onSelesaiMuatUlang: () -> Unit)` | `ui/temuan` | Rafi |
+| `form_temuan` | - | `FormTemuanScreen(onKembali: () -> Unit, onTersimpan: () -> Unit)` | `ui/temuan` | Rafi |
+| `detail_temuan/{temuanId}` | `temuanId: Long` | `DetailTemuanScreen(temuanId: Long, onKembali: () -> Unit, onKlaim: () -> Unit)` | `ui/temuan` | Rafi |
+| `klaim_saya` (tab) | - | `KlaimSayaScreen(muatUlang: Boolean, onSelesaiMuatUlang: () -> Unit)` | `ui/klaim` | Dzikri |
+| `form_klaim/{temuanId}` | `temuanId: Long` | `FormKlaimScreen(temuanId: Long, onKembali: () -> Unit, onTersimpan: () -> Unit)` | `ui/klaim` | Dzikri |
+
+- Layar tidak menerima `NavController`. Pindah layar lewat parameter fungsi (`onTambah`, `onBukaDetail`, `onKembali`, `onTersimpan`, `onKlaim`).
+- ViewModel ditulis sebagai parameter terakhir dengan nilai default, contoh `viewModel: KlaimViewModel = viewModel()`.
+- Setiap layar, termasuk layar tab, memakai `Scaffold` sendiri dengan `TemuinTopBar`. Bottom navigation sudah disediakan `HomeScreen`.
+
+### Petunjuk di Detail hilang
+
+Petunjuk tidak punya route. Dafa memanggil `PetunjukSection(laporanId = laporanId)` dari `ui/petunjuk` (buatan Nazril)
+di dalam `DetailHilangScreen`. Komponen ini mengurus ViewModel dan datanya sendiri.
+
+## Pola muat ulang list setelah simpan
+
+List hanya dimuat sekali di `init`, dan form memakai instance ViewModel yang berbeda dari layar daftar.
+Karena itu form harus memberi tahu layar daftar lewat `savedStateHandle`. Semua fitur wajib memakai pola ini:
+
+form berhasil simpan → `onTersimpan()` → `NavGraph` menyimpan penanda di `savedStateHandle` dan kembali →
+layar daftar menerima `muatUlang = true` → ViewModel memuat ulang → `onSelesaiMuatUlang()` menghapus penanda.
+
+Bagian `NavGraph` dan `savedStateHandle` (`navigation/MuatUlang.kt`) diurus Nazril. Anggota lain cukup menulis tiga hal ini
+(contoh barang hilang, sesuaikan namanya):
+
+**1. ViewModel:** fungsi muat data dibuat publik, dan ada status `tersimpan` yang bernilai `true` hanya setelah insert berhasil.
+
+```kotlin
+data class LaporanHilangUiState(
+    val daftar: List<LaporanHilang> = emptyList(),
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null,
+    val tersimpan: Boolean = false
+)
+
+// di dalam LaporanHilangViewModel
+init { muatLaporan() }
+
+fun muatLaporan() { /* select dari Supabase, lalu perbarui uiState */ }
+
+fun simpan(laporan: LaporanHilang) {
+    if (_uiState.value.isLoading) return
+    _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+    viewModelScope.launch {
+        try {
+            repository.insert(laporan)
+            _uiState.update { it.copy(isLoading = false, tersimpan = true) }
+        } catch (e: Exception) {
+            _uiState.update { it.copy(isLoading = false, errorMessage = "Gagal menyimpan laporan") }
+        }
+    }
+}
+```
+
+**2. Layar form:** panggil `onTersimpan` setelah berhasil. Jangan panggil `onKembali` lagi, karena `onTersimpan` sudah kembali.
+
+```kotlin
+LaunchedEffect(uiState.tersimpan) {
+    if (uiState.tersimpan) onTersimpan()
+}
+```
+
+**3. Layar daftar:** muat ulang saat `muatUlang` bernilai `true`.
+
+```kotlin
+LaunchedEffect(muatUlang) {
+    if (muatUlang) {
+        viewModel.muatLaporan()
+        onSelesaiMuatUlang()
+    }
+}
+```
+
 ## Aturan kode
 
 - Alur: Screen (Composable) → ViewModel → Repository → Supabase. Composable tidak memanggil Supabase langsung.
