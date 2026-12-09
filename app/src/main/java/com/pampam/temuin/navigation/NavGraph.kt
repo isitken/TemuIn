@@ -22,6 +22,7 @@ import com.pampam.temuin.ui.auth.LoginScreen
 import com.pampam.temuin.ui.auth.RegisterScreen
 import com.pampam.temuin.ui.home.HomeScreen
 import com.pampam.temuin.ui.home.PlaceholderScreen
+import com.pampam.temuin.ui.petunjuk.TesPetunjukScreen
 import com.pampam.temuin.ui.profil.ProfilScreen
 
 @Composable
@@ -76,7 +77,8 @@ fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
                     //     muatUlang = homeEntry.perluMuatUlang(MuatUlang.HILANG),
                     //     onSelesaiMuatUlang = { homeEntry.hapusMuatUlang(MuatUlang.HILANG) }
                     // )
-                    PlaceholderScreen("Hilang")
+                    // TODO: hapus TesPetunjukScreen setelah DetailHilangScreen jadi
+                    TesPetunjukScreen()
                 }
                 composable(Routes.TEMUAN) {
                     // Ganti dengan (dibuat Rafi):

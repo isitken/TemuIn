@@ -100,8 +100,26 @@ Nama Composable dan parameternya harus persis seperti tabel ini, supaya Nazril t
 
 ### Petunjuk di Detail hilang
 
-Petunjuk tidak punya route. Dafa memanggil `PetunjukSection(laporanId = laporanId)` dari `ui/petunjuk` (buatan Nazril)
-di dalam `DetailHilangScreen`. Komponen ini mengurus ViewModel dan datanya sendiri.
+Petunjuk tidak punya route. Dafa memanggil `PetunjukSection` dari `ui/petunjuk` (buatan Nazril) di `DetailHilangScreen`.
+Komponen ini mengurus ViewModel dan datanya sendiri, dan **sudah berisi `LazyColumn`**. Detail laporan (foto, nama, lokasi, dll.)
+ditulis di dalam blok `{ }` supaya ikut ter-scroll bersama daftar petunjuk:
+
+```kotlin
+Scaffold(topBar = { TemuinTopBar(title = "Detail", onBack = onKembali) }) { innerPadding ->
+    PetunjukSection(
+        laporanId = laporanId,
+        modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // isi detail laporan: foto, nama barang, lokasi, tanggal, status
+        }
+    }
+}
+```
+
+- **Jangan** letakkan `PetunjukSection` di dalam `Column(Modifier.verticalScroll(...))` atau `LazyColumn`, karena aplikasi akan crash.
+- Isi blok `{ }` juga tidak boleh memakai `verticalScroll` atau `LazyColumn`.
+- Padding 16.dp sudah diberikan `PetunjukSection`, jadi isi blok tidak perlu diberi padding lagi.
 
 ## Pola muat ulang list setelah simpan
 
