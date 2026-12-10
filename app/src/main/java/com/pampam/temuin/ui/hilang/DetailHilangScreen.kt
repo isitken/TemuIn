@@ -5,12 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -46,22 +45,37 @@ fun DetailHilangScreen(
     }
 
     Scaffold(topBar = { TemuinTopBar(title = "Detail Barang Hilang", onBack = onKembali) }) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            val laporan = uiState.detail
-            when {
-                laporan != null -> IsiDetail(laporan)
-                uiState.errorDetail != null -> Text(
+        val laporan = uiState.detail
+        when {
+            // PetunjukSection sudah berisi LazyColumn: detail laporan masuk sebagai header,
+            // jadi detail dan daftar petunjuk ter-scroll bersama dalam satu area scroll
+            laporan != null -> PetunjukSection(
+                laporanId = laporanId,
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+            ) {
+                IsiDetail(laporan)
+            }
+            uiState.errorDetail != null -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
                     text = uiState.errorDetail.orEmpty(),
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(16.dp)
+                    modifier = Modifier.padding(16.dp)
                 )
-                else -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            }
+            else -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
             }
         }
     }
@@ -69,13 +83,8 @@ fun DetailHilangScreen(
 
 @Composable
 private fun IsiDetail(laporan: LaporanHilang) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    // Tanpa verticalScroll dan padding: keduanya sudah diurus PetunjukSection
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -108,9 +117,6 @@ private fun IsiDetail(laporan: LaporanHilang) {
         InfoBaris(label = "Deskripsi", isi = laporan.deskripsi)
 
         HorizontalDivider()
-
-        // Komponen petunjuk buatan Nazril, mengurus ViewModel dan datanya sendiri
-        PetunjukSection(laporanId = laporan.id)
     }
 }
 
