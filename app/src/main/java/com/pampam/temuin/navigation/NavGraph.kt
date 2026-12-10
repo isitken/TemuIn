@@ -21,11 +21,15 @@ import com.pampam.temuin.ui.auth.AuthViewModel
 import com.pampam.temuin.ui.auth.LoginScreen
 import com.pampam.temuin.ui.auth.RegisterScreen
 import com.pampam.temuin.ui.home.HomeScreen
-import com.pampam.temuin.ui.home.PlaceholderScreen
 import com.pampam.temuin.ui.hilang.DaftarHilangScreen
 import com.pampam.temuin.ui.hilang.DetailHilangScreen
 import com.pampam.temuin.ui.hilang.FormHilangScreen
+import com.pampam.temuin.ui.klaim.FormKlaimScreen
+import com.pampam.temuin.ui.klaim.KlaimSayaScreen
 import com.pampam.temuin.ui.profil.ProfilScreen
+import com.pampam.temuin.ui.temuan.DaftarTemuanScreen
+import com.pampam.temuin.ui.temuan.DetailTemuanScreen
+import com.pampam.temuin.ui.temuan.FormTemuanScreen
 
 @Composable
 fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
@@ -80,22 +84,18 @@ fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
                     )
                 }
                 composable(Routes.TEMUAN) {
-                    // Ganti dengan (dibuat Rafi):
-                    // DaftarTemuanScreen(
-                    //     onTambah = { navController.navigate(Routes.FORM_TEMUAN) },
-                    //     onBukaDetail = { navController.navigate(Routes.detailTemuan(it)) },
-                    //     muatUlang = homeEntry.perluMuatUlang(MuatUlang.TEMUAN),
-                    //     onSelesaiMuatUlang = { homeEntry.hapusMuatUlang(MuatUlang.TEMUAN) }
-                    // )
-                    PlaceholderScreen("Temuan")
+                    DaftarTemuanScreen(
+                        onTambah = { navController.navigate(Routes.FORM_TEMUAN) },
+                        onBukaDetail = { navController.navigate(Routes.detailTemuan(it)) },
+                        muatUlang = homeEntry.perluMuatUlang(MuatUlang.TEMUAN),
+                        onSelesaiMuatUlang = { homeEntry.hapusMuatUlang(MuatUlang.TEMUAN) }
+                    )
                 }
                 composable(Routes.KLAIM_SAYA) {
-                    // Ganti dengan (dibuat Dzikri):
-                    // KlaimSayaScreen(
-                    //     muatUlang = homeEntry.perluMuatUlang(MuatUlang.KLAIM),
-                    //     onSelesaiMuatUlang = { homeEntry.hapusMuatUlang(MuatUlang.KLAIM) }
-                    // )
-                    PlaceholderScreen("Klaim Saya")
+                    KlaimSayaScreen(
+                        muatUlang = homeEntry.perluMuatUlang(MuatUlang.KLAIM),
+                        onSelesaiMuatUlang = { homeEntry.hapusMuatUlang(MuatUlang.KLAIM) }
+                    )
                 }
                 composable(Routes.PROFIL) {
                     ProfilScreen(authUiState = uiState, onLogout = authViewModel::logout)
@@ -120,25 +120,21 @@ fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
 
         // Barang temuan (Rafi)
         composable(Routes.FORM_TEMUAN) {
-            // Ganti dengan (dibuat Rafi):
-            // FormTemuanScreen(
-            //     onKembali = kembali,
-            //     onTersimpan = { navController.selesaiSimpan(MuatUlang.TEMUAN) }
-            // )
-            PlaceholderScreen("Form Temuan", onKembali = kembali)
+            FormTemuanScreen(
+                onKembali = kembali,
+                onTersimpan = { navController.selesaiSimpan(MuatUlang.TEMUAN) }
+            )
         }
         composable(
             route = Routes.DETAIL_TEMUAN,
             arguments = listOf(navArgument(Routes.ARG_TEMUAN_ID) { type = NavType.LongType })
         ) { entry ->
             val temuanId = entry.arguments?.getLong(Routes.ARG_TEMUAN_ID) ?: return@composable
-            // Ganti dengan (dibuat Rafi):
-            // DetailTemuanScreen(
-            //     temuanId = temuanId,
-            //     onKembali = kembali,
-            //     onKlaim = { navController.navigate(Routes.formKlaim(temuanId)) }
-            // )
-            PlaceholderScreen("Detail Temuan #$temuanId", onKembali = kembali)
+            DetailTemuanScreen(
+                temuanId = temuanId,
+                onKembali = kembali,
+                onKlaim = { navController.navigate(Routes.formKlaim(temuanId)) }
+            )
         }
 
         // Klaim (Dzikri)
@@ -147,13 +143,11 @@ fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
             arguments = listOf(navArgument(Routes.ARG_TEMUAN_ID) { type = NavType.LongType })
         ) { entry ->
             val temuanId = entry.arguments?.getLong(Routes.ARG_TEMUAN_ID) ?: return@composable
-            // Ganti dengan (dibuat Dzikri):
-            // FormKlaimScreen(
-            //     temuanId = temuanId,
-            //     onKembali = kembali,
-            //     onTersimpan = { navController.selesaiSimpan(MuatUlang.KLAIM) }
-            // )
-            PlaceholderScreen("Form Klaim untuk temuan #$temuanId", onKembali = kembali)
+            FormKlaimScreen(
+                temuanId = temuanId,
+                onKembali = kembali,
+                onTersimpan = { navController.selesaiSimpan(MuatUlang.KLAIM) }
+            )
         }
     }
 
