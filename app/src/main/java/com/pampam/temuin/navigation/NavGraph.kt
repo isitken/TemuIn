@@ -22,6 +22,9 @@ import com.pampam.temuin.ui.auth.LoginScreen
 import com.pampam.temuin.ui.auth.RegisterScreen
 import com.pampam.temuin.ui.home.HomeScreen
 import com.pampam.temuin.ui.home.PlaceholderScreen
+import com.pampam.temuin.ui.hilang.DaftarHilangScreen
+import com.pampam.temuin.ui.hilang.DetailHilangScreen
+import com.pampam.temuin.ui.hilang.FormHilangScreen
 import com.pampam.temuin.ui.profil.ProfilScreen
 
 @Composable
@@ -69,14 +72,12 @@ fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
         composable(Routes.HOME) { homeEntry ->
             HomeScreen {
                 composable(Routes.HILANG) {
-                    // Ganti dengan (dibuat Dafa):
-                    // DaftarHilangScreen(
-                    //     onTambah = { navController.navigate(Routes.FORM_HILANG) },
-                    //     onBukaDetail = { navController.navigate(Routes.detailHilang(it)) },
-                    //     muatUlang = homeEntry.perluMuatUlang(MuatUlang.HILANG),
-                    //     onSelesaiMuatUlang = { homeEntry.hapusMuatUlang(MuatUlang.HILANG) }
-                    // )
-                    PlaceholderScreen("Hilang")
+                    DaftarHilangScreen(
+                        onTambah = { navController.navigate(Routes.FORM_HILANG) },
+                        onBukaDetail = { navController.navigate(Routes.detailHilang(it)) },
+                        muatUlang = homeEntry.perluMuatUlang(MuatUlang.HILANG),
+                        onSelesaiMuatUlang = { homeEntry.hapusMuatUlang(MuatUlang.HILANG) }
+                    )
                 }
                 composable(Routes.TEMUAN) {
                     // Ganti dengan (dibuat Rafi):
@@ -104,21 +105,17 @@ fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
 
         // Barang hilang (Dafa)
         composable(Routes.FORM_HILANG) {
-            // Ganti dengan (dibuat Dafa):
-            // FormHilangScreen(
-            //     onKembali = kembali,
-            //     onTersimpan = { navController.selesaiSimpan(MuatUlang.HILANG) }
-            // )
-            PlaceholderScreen("Form Hilang", onKembali = kembali)
+            FormHilangScreen(
+                onKembali = kembali,
+                onTersimpan = { navController.selesaiSimpan(MuatUlang.HILANG) }
+            )
         }
         composable(
             route = Routes.DETAIL_HILANG,
             arguments = listOf(navArgument(Routes.ARG_LAPORAN_ID) { type = NavType.LongType })
         ) { entry ->
             val laporanId = entry.arguments?.getLong(Routes.ARG_LAPORAN_ID) ?: return@composable
-            // Ganti dengan (dibuat Dafa):
-            // DetailHilangScreen(laporanId = laporanId, onKembali = kembali)
-            PlaceholderScreen("Detail Hilang #$laporanId", onKembali = kembali)
+            DetailHilangScreen(laporanId = laporanId, onKembali = kembali)
         }
 
         // Barang temuan (Rafi)
