@@ -8,11 +8,17 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
@@ -21,6 +27,14 @@ import coil3.compose.AsyncImage
 import com.pampam.temuin.data.SupabaseProvider
 import com.pampam.temuin.data.repository.BarangTemuanRepository
 import com.pampam.temuin.ui.components.BarangCard
+import com.pampam.temuin.ui.components.DialogPilihTanggal
+import com.pampam.temuin.ui.components.FieldTanggal
+import com.pampam.temuin.ui.components.IkonLabel
+import com.pampam.temuin.ui.components.KotakPilihFoto
+import com.pampam.temuin.ui.components.TombolSimpanBawah
+import com.pampam.temuin.ui.components.FotoBarang
+import com.pampam.temuin.ui.components.TemuinFab
+import com.pampam.temuin.ui.components.formatTanggal
 import com.pampam.temuin.ui.components.StatusBadge
 import com.pampam.temuin.ui.components.TemuinTopBar
 
@@ -41,11 +55,16 @@ fun DaftarTemuanScreen(
         }
     }
     Scaffold(
-        topBar = { TemuinTopBar(title = "Barang Temuan") },
-        floatingActionButton = { FloatingActionButton(onClick = onTambah) { Text("+") } },
+        topBar = {
+            TemuinTopBar(title = "Barang Temuan") {
+                IconButton(onClick = { vm.muatDaftar(force = true) }, enabled = !state.loading) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Muat ulang")
+                }
+            }
+        },
+        floatingActionButton = { TemuinFab(onClick = onTambah, contentDescription = "Posting barang temuan") },
     ) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().padding(16.dp)) {
-            TextButton(onClick = { vm.muatDaftar(force = true) }, enabled = !state.loading) { Text("Muat ulang") }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             when {
                 state.loading && state.items.isEmpty() -> LoadingTemuan()
@@ -63,7 +82,7 @@ fun DaftarTemuanScreen(
                             BarangCard(
                                 namaBarang = item.namaBarang,
                                 lokasi = item.lokasiDitemukan.orEmpty(),
-                                tanggal = item.tanggalDitemukan.orEmpty(),
+                                tanggal = formatTanggal(item.tanggalDitemukan),
                                 status = item.status,
                                 fotoUrl = item.fotoUrl,
                                 onClick = { onBukaDetail(item.id) },
@@ -91,32 +110,56 @@ fun FormTemuanScreen(
     LaunchedEffect(state.saved) {
         if (state.saved) { vm.selesaiSimpan(); onTersimpan() }
     }
-    Scaffold(topBar = { TemuinTopBar(title = "Posting Barang Temuan", onBack = { if (!state.saving) onKembali() }) }) { padding ->
+    var tampilkanKalender by rememberSaveable { mutableStateOf(false) }
+    Scaffold(
+        topBar = { TemuinTopBar(title = "Posting Barang Temuan", onBack = { if (!state.saving) onKembali() }) },
+        // Tombol simpan menempel di bawah layar
+        bottomBar = {
+            TombolSimpanBawah(
+                teks = "Simpan posting",
+                menyimpan = state.saving,
+                enabled = !state.loading,
+                onClick = vm::simpan,
+            )
+        },
+    ) { padding ->
         Column(
-            Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(16.dp).imePadding(),
+            Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().imePadding()
+                .verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Pemilih foto di paling atas; setelah dipilih, kotak menampilkan preview
+            KotakPilihFoto(
+                foto = form.foto,
+                enabled = !state.saving,
+                onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            )
             OutlinedTextField(form.nama, { vm.ubahForm(form.copy(nama = it)) }, label = { Text("Nama barang *") },
+                leadingIcon = { Icon(IkonLabel, contentDescription = null) },
                 singleLine = true, enabled = !state.saving, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(form.deskripsi, { vm.ubahForm(form.copy(deskripsi = it)) }, label = { Text("Deskripsi") },
                 minLines = 3, enabled = !state.saving, modifier = Modifier.fillMaxWidth())
-            Text("Hindari menampilkan semua ciri khusus agar pemilik dapat membuktikan kepemilikannya.", style = MaterialTheme.typography.bodySmall)
+            Text("Hindari menampilkan semua ciri khusus agar pemilik dapat membuktikan kepemilikannya.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedTextField(form.lokasi, { vm.ubahForm(form.copy(lokasi = it)) }, label = { Text("Lokasi ditemukan *") },
+                leadingIcon = { Icon(Icons.Default.Place, contentDescription = null) },
                 singleLine = true, enabled = !state.saving, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(form.tanggal, { vm.ubahForm(form.copy(tanggal = it)) }, label = { Text("Tanggal ditemukan *") },
-                placeholder = { Text("YYYY-MM-DD") }, singleLine = true, enabled = !state.saving, modifier = Modifier.fillMaxWidth())
-            OutlinedButton(
-                onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            FieldTanggal(
+                tanggal = form.tanggal,
+                label = "Tanggal ditemukan *",
                 enabled = !state.saving,
-            ) { Text(if (form.foto == null) "Pilih foto *" else "Ganti foto") }
-            form.foto?.let { AsyncImage(it, "Foto yang dipilih", Modifier.fillMaxWidth().height(200.dp), contentScale = ContentScale.Fit) }
+                onClick = { tampilkanKalender = true },
+            )
             state.formError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(onClick = vm::simpan, enabled = !state.saving && !state.loading, modifier = Modifier.fillMaxWidth()) {
-                Text(if (state.saving) "Menyimpan…" else "Simpan posting")
-            }
-            if (state.saving) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
         }
+    }
+    if (tampilkanKalender) {
+        DialogPilihTanggal(
+            tanggalAwal = form.tanggal,
+            // Hasil berformat YYYY-MM-DD, sama seperti yang divalidasi dan disimpan ViewModel
+            onPilih = { vm.ubahForm(vm.uiState.value.form.copy(tanggal = it)) },
+            onTutup = { tampilkanKalender = false },
+        )
     }
 }
 
@@ -141,11 +184,16 @@ fun DetailTemuanScreen(
                     Button(onClick = { vm.muatDetail(id, force = true) }) { Text("Coba lagi") }
                 }
                 else -> state.detail?.let { item ->
-                    AsyncImage(item.fotoUrl, item.namaBarang, Modifier.fillMaxWidth().aspectRatio(4f / 3f), contentScale = ContentScale.Fit)
+                    FotoBarang(
+                        fotoUrl = item.fotoUrl,
+                        contentDescription = "Foto ${item.namaBarang}",
+                        modifier = Modifier.clip(RoundedCornerShape(16.dp)),
+                        ukuranIkon = 64.dp,
+                    )
                     Text(item.namaBarang, style = MaterialTheme.typography.headlineSmall)
                     StatusBadge(item.status)
                     Text("Lokasi: ${item.lokasiDitemukan.orEmpty()}")
-                    Text("Tanggal ditemukan: ${item.tanggalDitemukan.orEmpty()}")
+                    Text("Tanggal ditemukan: ${formatTanggal(item.tanggalDitemukan)}")
                     Text(item.deskripsi?.takeIf { it.isNotBlank() } ?: "Tidak ada deskripsi.")
                     val sendiri = item.userId == vm.currentUserId
                     Button(onClick = onKlaim, enabled = !sendiri && item.status == "tersedia",

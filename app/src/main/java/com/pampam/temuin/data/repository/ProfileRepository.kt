@@ -4,6 +4,7 @@ import com.pampam.temuin.data.SupabaseProvider
 import com.pampam.temuin.data.model.Profile
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Count
 import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
 import java.util.UUID
@@ -39,6 +40,21 @@ class ProfileRepository {
                 filter { eq("id", userId) }
             }
             .decodeSingle<Profile>()
+    }
+
+    /**
+     * Menghitung jumlah baris milik user yang login di [tabel] (laporan_hilang, barang_temuan, klaim).
+     * head = true: hanya jumlahnya yang diminta, isi barisnya tidak ikut diunduh.
+     */
+    suspend fun hitungMilikSaya(tabel: String): Long {
+        val userId = getUserId()
+        return client.from(tabel)
+            .select {
+                head = true
+                count(Count.EXACT)
+                filter { eq("user_id", userId) }
+            }
+            .countOrNull() ?: 0L
     }
 
     private fun getUserId(): String = client.auth.currentUserOrNull()?.id ?: error("Belum login")

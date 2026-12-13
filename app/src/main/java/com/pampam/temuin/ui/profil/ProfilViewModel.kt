@@ -23,7 +23,15 @@ data class ProfilUiState(
     /** Gagal memuat profil. */
     val errorMessage: String? = null,
     /** Gagal mengganti foto. */
-    val errorUpload: String? = null
+    val errorUpload: String? = null,
+    val statistik: StatistikProfil = StatistikProfil()
+)
+
+/** Jumlah data milik user yang login. Bernilai 0 jika gagal dimuat. */
+data class StatistikProfil(
+    val laporanHilang: Long = 0,
+    val barangTemuan: Long = 0,
+    val klaim: Long = 0
 )
 
 /** AndroidViewModel dipakai karena membaca foto dari galeri membutuhkan Context aplikasi. */
@@ -41,6 +49,7 @@ class ProfilViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update {
             it.copy(isLoading = true, errorMessage = null, email = repository.getEmailSaya())
         }
+        muatStatistik()
         viewModelScope.launch {
             try {
                 val profil = repository.getProfilSaya()
@@ -63,6 +72,27 @@ class ProfilViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
         }
+    }
+
+    fun muatStatistik() {
+        viewModelScope.launch {
+            val statistik = StatistikProfil(
+                laporanHilang = hitungAtauNol("laporan_hilang"),
+                barangTemuan = hitungAtauNol("barang_temuan"),
+                klaim = hitungAtauNol("klaim")
+            )
+            _uiState.update { it.copy(statistik = statistik) }
+        }
+    }
+
+    /** Gagal menghitung satu tabel tidak menggagalkan yang lain: nilainya cukup 0. */
+    private suspend fun hitungAtauNol(tabel: String): Long = try {
+        repository.hitungMilikSaya(tabel)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Gagal menghitung $tabel", e)
+        0L
     }
 
     fun gantiFoto(uri: Uri) {

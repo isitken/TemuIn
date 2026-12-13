@@ -1,13 +1,10 @@
 package com.pampam.temuin.ui.hilang
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,12 +19,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.compose.AsyncImage
 import com.pampam.temuin.data.model.LaporanHilang
+import com.pampam.temuin.ui.components.FotoBarang
 import com.pampam.temuin.ui.components.StatusBadge
+import com.pampam.temuin.ui.components.formatTanggal
 import com.pampam.temuin.ui.components.TemuinTopBar
 import com.pampam.temuin.ui.petunjuk.PetunjukSection
 
@@ -85,29 +82,12 @@ fun DetailHilangScreen(
 private fun IsiDetail(laporan: LaporanHilang) {
     // Tanpa verticalScroll dan padding: keduanya sudah diurus PetunjukSection
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(4f / 3f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            if (laporan.fotoUrl.isNullOrBlank()) {
-                Text(
-                    text = "Tidak ada foto",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                AsyncImage(
-                    model = laporan.fotoUrl,
-                    contentDescription = "Foto ${laporan.namaBarang}",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.matchParentSize()
-                )
-            }
-        }
+        FotoBarang(
+            fotoUrl = laporan.fotoUrl,
+            contentDescription = "Foto ${laporan.namaBarang}",
+            modifier = Modifier.clip(RoundedCornerShape(16.dp)),
+            ukuranIkon = 64.dp
+        )
 
         Text(laporan.namaBarang, style = MaterialTheme.typography.headlineSmall)
         StatusBadge(laporan.status)

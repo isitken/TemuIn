@@ -30,12 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pampam.temuin.data.model.PenulisPetunjuk
 import com.pampam.temuin.data.model.Petunjuk
+import com.pampam.temuin.ui.components.formatWaktu
 import com.pampam.temuin.ui.theme.TemuInTheme
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
-import java.util.Locale
 
 /**
  * Daftar dan form petunjuk untuk satu laporan, sekaligus area scroll untuk DetailHilangScreen.
@@ -155,18 +151,6 @@ fun PetunjukItem(petunjuk: Petunjuk, modifier: Modifier = Modifier) {
             )
         }
     }
-}
-
-private val formatTampilan =
-    DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.forLanguageTag("id-ID"))
-
-/** Mengubah waktu UTC dari Supabase ke zona waktu HP, misalnya "10 Des 2026, 14:30". */
-private fun formatWaktu(createdAt: String): String = try {
-    OffsetDateTime.parse(createdAt)
-        .atZoneSameInstant(ZoneId.systemDefault())
-        .format(formatTampilan)
-} catch (e: DateTimeParseException) {
-    createdAt
 }
 
 @Preview(showBackground = true)

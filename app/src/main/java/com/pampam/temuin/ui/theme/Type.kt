@@ -6,29 +6,24 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Set of Material typography styles to start with
+private val dasar = Typography()
+
+/** Judul dibuat lebih tebal; teks isi tetap normal supaya mudah dibaca. */
 val Typography = Typography(
+    displaySmall = dasar.displaySmall.copy(fontWeight = FontWeight.Bold),
+    headlineLarge = dasar.headlineLarge.copy(fontWeight = FontWeight.Bold),
+    headlineMedium = dasar.headlineMedium.copy(fontWeight = FontWeight.Bold),
+    headlineSmall = dasar.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+    titleLarge = dasar.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+    titleMedium = dasar.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    titleSmall = dasar.titleSmall.copy(fontWeight = FontWeight.SemiBold),
     bodyLarge = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp,
         letterSpacing = 0.5.sp
-    )
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
     ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
-    */
+    labelLarge = dasar.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+    labelMedium = dasar.labelMedium.copy(fontWeight = FontWeight.SemiBold)
 )

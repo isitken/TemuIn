@@ -5,6 +5,7 @@ import com.pampam.temuin.data.model.Klaim
 import com.pampam.temuin.data.model.KlaimBaru
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Columns
 
 class KlaimRepository {
     private val client = SupabaseProvider.client
@@ -22,11 +23,19 @@ class KlaimRepository {
         )
     }
 
-    /** Mengambil klaim milik pengguna yang sedang login. */
+    /**
+     * Mengambil klaim milik pengguna yang sedang login, beserta nama dan foto barangnya.
+     * `barang:barang_temuan(...)` adalah embed relasi Supabase lewat foreign key `temuan_id`.
+     */
     suspend fun selectSaya(): List<Klaim> {
         val userId = client.auth.currentUserOrNull()?.id ?: error("Silakan login untuk melihat klaim")
         return client.from("klaim")
-            .select { filter { eq("user_id", userId) } }
+            .select(
+                Columns.raw(
+                    "id, created_at, temuan_id, user_id, ciri_ciri, kontak, status, " +
+                        "barang:barang_temuan(nama_barang, foto_url)"
+                )
+            ) { filter { eq("user_id", userId) } }
             .decodeList<Klaim>()
     }
 }
